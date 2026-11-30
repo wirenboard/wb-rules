@@ -483,7 +483,6 @@
             "options": {
                 "remove_empty_properties": true,
                 "disable_collapse": true,
-                "disable_edit_json": true,
                 "keep_oneof_values": false
             },
             "title": "Recipient",
@@ -510,7 +509,6 @@
             ],
             "options": {
                 "disable_collapse": true,
-                "disable_edit_json": true,
                 "remove_empty_properties": false,
                 "keep_oneof_values": false
             }
@@ -553,9 +551,6 @@
                 "disable_array_reorder": true
             }
         }
-    },
-    "options": {
-        "disable_edit_json": true
     },
     "required": ["deviceName", "recipients", "alarms"],
     "configFile": {
