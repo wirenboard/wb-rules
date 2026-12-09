@@ -1,4 +1,4 @@
-/* global defineVirtualDevice, defineRule, getControl, log */
+/* global defineVirtualDevice, defineRule, getControl, log, dev */
 
 defineVirtualDevice('loopback', {
   cells: {
@@ -10,6 +10,9 @@ defineVirtualDevice('loopback', {
       type: 'pushbutton',
     },
     set_silent: {
+      type: 'pushbutton',
+    },
+    set_silent_read: {
       type: 'pushbutton',
     },
 
@@ -47,6 +50,18 @@ defineRule({
       value: 84,
       notify: false,
     });
+  },
+});
+
+defineRule({
+  whenChanged: 'loopback/set_silent_read',
+  then: function () {
+    log('gauge before: ' + dev['loopback/gauge']);
+    getControl('loopback/gauge').setValue({
+      value: 5,
+      notify: false,
+    });
+    log('gauge after: ' + dev['loopback/gauge']);
   },
 });
 

@@ -456,7 +456,7 @@ func (ctrlProxy *ControlProxy) SetValue(value any, notifySubs bool) error {
 		return ctrl.SetOnValue(value)()
 	})
 
-	if err == nil && isLocal && notifySubs {
+	if err == nil && isLocal {
 		// run update value handler immediately, don't wait for wbgong backend.
 		// Only on success: a rejected write must not poison the cached value, or
 		// a rule that catches the error and reads the control back would see the

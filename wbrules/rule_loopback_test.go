@@ -36,6 +36,19 @@ func (s *RuleLoopbackSuite) TestSetGaugeSilent() {
 	s.VerifyEmpty() // no log entry from gauge rule
 }
 
+func (s *RuleLoopbackSuite) TestSetGaugeSilentThenRead() {
+	// dev[] read caches the value; a silent write must update that cache
+	s.publish("/devices/loopback/controls/set_silent_read/on", "1", "loopback/set_silent_read")
+	s.VerifyUnordered(
+		"tst -> /devices/loopback/controls/set_silent_read/on: [1] (QoS 1)",
+		"driver -> /devices/loopback/controls/set_silent_read: [1] (QoS 1)",
+		"[info] gauge before: 0",
+		"driver -> /devices/loopback/controls/gauge: [5] (QoS 1, retained)",
+		"[info] gauge after: 5",
+	)
+	s.VerifyEmpty()
+}
+
 func (s *RuleLoopbackSuite) TestStateSync() {
 	// turn on as usual
 	s.publish("/devices/loopback/controls/relay_main/on", "1", "loopback/relay_main")
