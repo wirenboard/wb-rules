@@ -1,3 +1,9 @@
+wb-rules (2.49.4) stable; urgency=medium
+
+  * Fix setMax()/setMin() truncating fractional values to integers
+
+ -- Nikolay Korotkiy <nikolay.korotkiy@wirenboard.com>  Fri, 11 Dec 2026 12:37:04 +0400
+
 wb-rules (2.49.3) stable; urgency=medium
 
   * Update wbgo.so
