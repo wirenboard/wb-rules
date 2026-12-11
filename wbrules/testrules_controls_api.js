@@ -52,8 +52,8 @@ defineRule({
       ctrl.setTitle('newTitle');
       ctrl.setType('range');
       ctrl.setOrder(5);
-      ctrl.setMax(255);
-      ctrl.setMin(5);
+      ctrl.setMax(255.5);
+      ctrl.setMin(0.5);
       ctrl.setReadonly(true);
       ctrl.setUnits('meters');
       ctrl.setValue(42);

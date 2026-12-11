@@ -1951,14 +1951,14 @@ func (engine *ESEngine) esVdevCellSetMax(ctx *ESContext) int {
 		wbgong.Error.Printf("setMax(): bad parameters")
 		return duktape.DUK_RET_ERROR
 	}
-	max := int(ctx.GetNumber(0))
+	max := ctx.GetNumber(0)
 
 	ctrlProxy, duk_ret := engine.getControlFromCtx(ctx)
 	if duk_ret < 0 {
 		return duk_ret
 	}
 
-	ctrlProxy.SetMeta(wbgong.CONV_META_SUBTOPIC_MAX, strconv.Itoa(max))
+	ctrlProxy.SetMeta(wbgong.CONV_META_SUBTOPIC_MAX, strconv.FormatFloat(max, 'f', -1, 64))
 
 	return 0
 }
@@ -1968,14 +1968,14 @@ func (engine *ESEngine) esVdevCellSetMin(ctx *ESContext) int {
 		wbgong.Error.Printf("setMin(): bad parameters")
 		return duktape.DUK_RET_ERROR
 	}
-	min := int(ctx.GetNumber(0))
+	min := ctx.GetNumber(0)
 
 	ctrlProxy, duk_ret := engine.getControlFromCtx(ctx)
 	if duk_ret < 0 {
 		return duk_ret
 	}
 
-	ctrlProxy.SetMeta(wbgong.CONV_META_SUBTOPIC_MIN, strconv.Itoa(min))
+	ctrlProxy.SetMeta(wbgong.CONV_META_SUBTOPIC_MIN, strconv.FormatFloat(min, 'f', -1, 64))
 
 	return 0
 }
