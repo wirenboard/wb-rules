@@ -1759,6 +1759,8 @@ func (engine *RuleEngine) RemoveControl(devID, ctrlID string) error {
 	if errAccess != nil {
 		return errAccess
 	}
+
+	atomic.AddUint32(&engine.rev, 1) // invalidate device/control proxies
 	return nil
 }
 
@@ -1790,6 +1792,8 @@ func (engine *RuleEngine) AddControl(devID, ctrlID string, ctrlDef objx.Map) err
 	if errAccess != nil {
 		return errAccess
 	}
+
+	atomic.AddUint32(&engine.rev, 1) // invalidate device/control proxies
 	return nil
 }
 
@@ -1985,6 +1989,8 @@ func (engine *RuleEngine) DefineVirtualDevice(devId string, obj objx.Map) error 
 	if err != nil {
 		return err
 	}
+
+	atomic.AddUint32(&engine.rev, 1) // invalidate device/control proxies
 
 	// defer cleanup
 	engine.cleanup.AddCleanup(func() {
