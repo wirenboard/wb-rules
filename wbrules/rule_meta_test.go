@@ -102,9 +102,10 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 	)
 
 	// false and "false" must make the control writable, not read-only;
-	// "" must be rejected without changing the flag
+	// "" must be rejected without changing the flag; values ParseBool
+	// rejects, like "yes", still make the control read-only, as before
 	s.Ck("write #readonly", s.engine.EvalScript(`
-		[true, false, "true", "", "false"].forEach(function (v) {
+		[true, false, "true", "", "false", "yes"].forEach(function (v) {
 			dev["readonlyValues/target#readonly"] = v;
 			var ro = getDevice("readonlyValues").getControl("target").getReadonly();
 			log("readonly <- " + JSON.stringify(v) + ": " + ro);
@@ -124,9 +125,13 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
 		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
 		`wbrules-log -> /wbrules/log/info: [readonly <- "false": false] (QoS 1)`,
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [1] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":true,"type":"text"}] (QoS 1, retained)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "yes": true] (QoS 1)`,
 	)
-	// the rejected "" is reported in the error log
+	// the rejected "" is reported in the error log, "yes" in the warning log
 	s.EnsureGotErrors()
+	s.EnsureGotWarnings()
 	s.VerifyEmpty()
 }
 
