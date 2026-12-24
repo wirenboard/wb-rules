@@ -103,8 +103,8 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 	)
 
 	// false and "false" must make the control writable, not read-only;
-	// "" must be rejected without changing the flag; values ParseBool
-	// rejects, like "yes", still make the control read-only, as before
+	// "" and other values ParseBool rejects, like "yes", must be rejected
+	// without changing the flag
 	s.Ck("write #readonly", s.engine.EvalScript(`
 		[true, false, "true", "", "false", "yes"].forEach(function (v) {
 			dev["readonlyValues/target#readonly"] = v;
@@ -116,7 +116,7 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 	// the value as written. Nothing else reads them here, and an unread event
 	// blocks the engine main loop and with it engine.Stop() in TearDownTest,
 	// so read them all before any assertion below can end the test
-	for _, want := range []string{"true", "false", "true", "false", "yes"} {
+	for _, want := range []string{"true", "false", "true", "false"} {
 		select {
 		case e := <-s.controlChange:
 			s.Equal(ControlSpec{"readonlyValues", "target#readonly"}, e.Spec)
@@ -148,13 +148,10 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
 		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
 		`wbrules-log -> /wbrules/log/info: [readonly <- "false": false] (QoS 1)`,
-		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [1] (QoS 1, retained)",
-		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":true,"type":"text"}] (QoS 1, retained)`,
-		`wbrules-log -> /wbrules/log/info: [readonly <- "yes": true] (QoS 1)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "yes": false] (QoS 1)`,
 	)
-	// the rejected "" is reported in the error log, "yes" in the warning log
+	// the rejected "" and "yes" are reported in the error log
 	s.EnsureGotErrors()
-	s.EnsureGotWarnings()
 	s.VerifyEmpty()
 }
 
