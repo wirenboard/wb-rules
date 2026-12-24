@@ -81,6 +81,55 @@ func (s *RuleMetaSuite) TestMeta() {
 	s.VerifyEmpty()
 }
 
+func (s *RuleMetaSuite) TestReadonlyMetaValues() {
+	s.Ck("defineVirtualDevice()", s.engine.EvalScript(`
+		defineVirtualDevice("readonlyValues", {
+			cells: {
+				target: {type: "text", value: "x", readonly: false}
+			}
+		});
+	`))
+	s.VerifyUnordered(
+		"Subscribe -- driver: /devices/readonlyValues/controls/target/on",
+		"driver -> /devices/readonlyValues/controls/target/meta/order: [1] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/controls/target/meta/type: [text] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
+		"driver -> /devices/readonlyValues/controls/target: [x] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/meta/driver: [wbrules] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/meta/name: [] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/meta: [{"driver":"wbrules"}] (QoS 1, retained)`,
+	)
+
+	// false and "false" must make the control writable, not read-only;
+	// "" must be rejected without changing the flag
+	s.Ck("write #readonly", s.engine.EvalScript(`
+		[true, false, "true", "", "false"].forEach(function (v) {
+			dev["readonlyValues/target#readonly"] = v;
+			var ro = getDevice("readonlyValues").getControl("target").getReadonly();
+			log("readonly <- " + JSON.stringify(v) + ": " + ro);
+		});
+	`))
+	s.VerifyUnordered(
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [1] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":true,"type":"text"}] (QoS 1, retained)`,
+		"wbrules-log -> /wbrules/log/info: [readonly <- true: true] (QoS 1)",
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
+		"wbrules-log -> /wbrules/log/info: [readonly <- false: false] (QoS 1)",
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [1] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":true,"type":"text"}] (QoS 1, retained)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "true": true] (QoS 1)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "": true] (QoS 1)`,
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "false": false] (QoS 1)`,
+	)
+	// the rejected "" is reported in the error log
+	s.EnsureGotErrors()
+	s.VerifyEmpty()
+}
+
 func (s *RuleMetaSuite) TestUndefinedControlMeta() {
 	s.publish("/devices/testDevice/controls/checkUndefinedControl/on",
 		"1", "testDevice/checkUndefinedControl")

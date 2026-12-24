@@ -562,11 +562,22 @@ func (ctrlProxy *ControlProxy) SetMeta(key, metaValue string) *ControlChangeEven
 				return ctrl.SetOrder(order)()
 			}
 		case wbgong.CONV_META_SUBTOPIC_READONLY:
-			if v, err := wbgong.RawValueToDataTyped(metaValue, wbgong.CONV_DATATYPE_BOOLEAN); err != nil {
-				return err
-			} else {
-				return ctrl.SetReadonly(v.(bool))()
+			// JS values reach here formatted with %v, so false becomes "false";
+			// the MQTT boolean conversion treats any string but "0" as true
+			readonly, err := strconv.ParseBool(metaValue)
+			if err != nil {
+				v, errConv := wbgong.RawValueToDataTyped(metaValue, wbgong.CONV_DATATYPE_BOOLEAN)
+				if errConv != nil {
+					return errConv
+				}
+				// an empty string converts to nil, not to a bool
+				b, ok := v.(bool)
+				if !ok {
+					return fmt.Errorf("invalid readonly value %q", metaValue)
+				}
+				readonly = b
 			}
+			return ctrl.SetReadonly(readonly)()
 		case wbgong.CONV_META_SUBTOPIC_TYPE:
 			return ctrl.SetType(metaValue)()
 		case wbgong.CONV_META_SUBTOPIC_UNITS:
