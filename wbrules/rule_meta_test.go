@@ -112,6 +112,28 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 			log("readonly <- " + JSON.stringify(v) + ": " + ro);
 		});
 	`))
+	// every accepted write is a change event for whenChanged rules, carrying
+	// the value as written. Nothing else reads them here, and an unread event
+	// blocks the engine main loop and with it engine.Stop() in TearDownTest,
+	// so read them all before any assertion below can end the test
+	for _, want := range []string{"true", "false", "true", "false", "yes"} {
+		select {
+		case e := <-s.controlChange:
+			s.Equal(ControlSpec{"readonlyValues", "target#readonly"}, e.Spec)
+			s.Equal(want, e.Value)
+		case <-time.After(5 * time.Second):
+			s.FailNow("timeout waiting for #readonly change event with value " + want)
+		}
+	}
+	for extra := true; extra; {
+		select {
+		case e := <-s.controlChange:
+			s.Fail("unexpected control change", "control: %v, value: %v", e.Spec, e.Value)
+		case <-time.After(EXTRA_CTRL_CHANGE_WAIT_TIME_MS * time.Millisecond):
+			extra = false
+		}
+	}
+
 	s.VerifyUnordered(
 		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [1] (QoS 1, retained)",
 		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":true,"type":"text"}] (QoS 1, retained)`,
@@ -133,19 +155,6 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 	// the rejected "" is reported in the error log, "yes" in the warning log
 	s.EnsureGotErrors()
 	s.EnsureGotWarnings()
-
-	// every accepted write is a change event for whenChanged rules, carrying
-	// the value as written; nothing else reads them here, and an unread event
-	// blocks the engine main loop and with it engine.Stop() in TearDownTest
-	for _, want := range []string{"true", "false", "true", "false", "yes"} {
-		select {
-		case e := <-s.controlChange:
-			s.Equal(ControlSpec{"readonlyValues", "target#readonly"}, e.Spec)
-			s.Equal(want, e.Value)
-		case <-time.After(5 * time.Second):
-			s.FailNow("timeout waiting for #readonly change event with value " + want)
-		}
-	}
 	s.VerifyEmpty()
 }
 
