@@ -562,11 +562,11 @@ func (ctrlProxy *ControlProxy) SetMeta(key, metaValue string) *ControlChangeEven
 				return ctrl.SetOrder(order)()
 			}
 		case wbgong.CONV_META_SUBTOPIC_READONLY:
-			if v, err := wbgong.RawValueToDataTyped(metaValue, wbgong.CONV_DATATYPE_BOOLEAN); err != nil {
-				return err
-			} else {
-				return ctrl.SetReadonly(v.(bool))()
+			readonly, err := strconv.ParseBool(metaValue)
+			if err != nil {
+				return fmt.Errorf("invalid readonly value %q", metaValue)
 			}
+			return ctrl.SetReadonly(readonly)()
 		case wbgong.CONV_META_SUBTOPIC_TYPE:
 			return ctrl.SetType(metaValue)()
 		case wbgong.CONV_META_SUBTOPIC_UNITS:

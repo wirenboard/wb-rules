@@ -818,7 +818,7 @@ getDevice("deviceID").controlsList().forEach(function(ctrl) {
 * `addControl(string, {описание параметров})`
 * `removeControl(string)`
 * `remove()`
-* `getControl(string) => __wbVdevCellPrototype`
+* `getControl(string) => __wbVdevCellPrototype` (или `undefined`, если контрола нет)
 * `isControlExists(string) => boolean`
 * `controlsList() => []__wbVdevCellPrototype`
 * `isVirtual() => boolean`
@@ -838,7 +838,7 @@ Setters:
 * `setDescription(string)`
 * `setType(string)`
 * `setUnits(string)`
-* `setReadonly(string)`
+* `setReadonly(boolean)`
 * `setMax(number)`
 * `setMin(number)`
 * `setPrecision(number)`

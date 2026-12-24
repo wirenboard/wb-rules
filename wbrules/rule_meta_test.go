@@ -3,6 +3,7 @@ package wbrules
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/wirenboard/wbgong/testutils"
 )
@@ -78,6 +79,79 @@ func (s *RuleMetaSuite) TestMeta() {
 		"wbrules-log -> /wbrules/log/info: [got sw, changed: somedev/sw#error -> ] (QoS 1)",
 	)
 
+	s.VerifyEmpty()
+}
+
+func (s *RuleMetaSuite) TestReadonlyMetaValues() {
+	s.Ck("defineVirtualDevice()", s.engine.EvalScript(`
+		defineVirtualDevice("readonlyValues", {
+			cells: {
+				target: {type: "text", value: "x", readonly: false}
+			}
+		});
+	`))
+	s.VerifyUnordered(
+		"Subscribe -- driver: /devices/readonlyValues/controls/target/on",
+		"driver -> /devices/readonlyValues/controls/target/meta/order: [1] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/controls/target/meta/type: [text] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
+		"driver -> /devices/readonlyValues/controls/target: [x] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/meta/driver: [wbrules] (QoS 1, retained)",
+		"driver -> /devices/readonlyValues/meta/name: [] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/meta: [{"driver":"wbrules"}] (QoS 1, retained)`,
+	)
+
+	// false and "false" must make the control writable, not read-only;
+	// "" and other values ParseBool rejects, like "yes", must be rejected
+	// without changing the flag
+	s.Ck("write #readonly", s.engine.EvalScript(`
+		[true, false, "true", "", "false", "yes"].forEach(function (v) {
+			dev["readonlyValues/target#readonly"] = v;
+			var ro = getDevice("readonlyValues").getControl("target").getReadonly();
+			log("readonly <- " + JSON.stringify(v) + ": " + ro);
+		});
+	`))
+	// every accepted write is a change event for whenChanged rules, carrying
+	// the value as written. Nothing else reads them here, and an unread event
+	// blocks the engine main loop and with it engine.Stop() in TearDownTest,
+	// so read them all before any assertion below can end the test
+	for _, want := range []string{"true", "false", "true", "false"} {
+		select {
+		case e := <-s.controlChange:
+			s.Equal(ControlSpec{"readonlyValues", "target#readonly"}, e.Spec)
+			s.Equal(want, e.Value)
+		case <-time.After(5 * time.Second):
+			s.FailNow("timeout waiting for #readonly change event with value " + want)
+		}
+	}
+	for extra := true; extra; {
+		select {
+		case e := <-s.controlChange:
+			s.Fail("unexpected control change", "control: %v, value: %v", e.Spec, e.Value)
+		case <-time.After(EXTRA_CTRL_CHANGE_WAIT_TIME_MS * time.Millisecond):
+			extra = false
+		}
+	}
+
+	s.VerifyUnordered(
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [1] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":true,"type":"text"}] (QoS 1, retained)`,
+		"wbrules-log -> /wbrules/log/info: [readonly <- true: true] (QoS 1)",
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
+		"wbrules-log -> /wbrules/log/info: [readonly <- false: false] (QoS 1)",
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [1] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":true,"type":"text"}] (QoS 1, retained)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "true": true] (QoS 1)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "": true] (QoS 1)`,
+		"driver -> /devices/readonlyValues/controls/target/meta/readonly: [0] (QoS 1, retained)",
+		`driver -> /devices/readonlyValues/controls/target/meta: [{"order":1,"readonly":false,"type":"text"}] (QoS 1, retained)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "false": false] (QoS 1)`,
+		`wbrules-log -> /wbrules/log/info: [readonly <- "yes": false] (QoS 1)`,
+	)
+	// the rejected "" and "yes" are reported in the error log
+	s.EnsureGotErrors()
 	s.VerifyEmpty()
 }
 

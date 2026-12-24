@@ -1,3 +1,15 @@
+wb-rules (2.49.6) stable; urgency=medium
+
+  * Fix writing false or "false" to a control's #readonly meta
+    making the control read-only instead of writable
+  * Fix writing an empty string to a control's #readonly meta
+    crashing wb-rules
+  * Reject values other than true/false and 1/0 written to a
+    control's #readonly meta with an error, leaving the flag
+    unchanged, instead of making the control read-only
+
+ -- Nikolay Korotkiy <nikolay.korotkiy@wirenboard.com>  Thu, 24 Dec 2026 12:00:00 +0400
+
 wb-rules (2.49.5) stable; urgency=medium
 
   * Fix writes to and reads from a virtual device control failing
