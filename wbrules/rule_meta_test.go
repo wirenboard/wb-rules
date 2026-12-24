@@ -3,6 +3,7 @@ package wbrules
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/wirenboard/wbgong/testutils"
 )
@@ -132,6 +133,19 @@ func (s *RuleMetaSuite) TestReadonlyMetaValues() {
 	// the rejected "" is reported in the error log, "yes" in the warning log
 	s.EnsureGotErrors()
 	s.EnsureGotWarnings()
+
+	// every accepted write is a change event for whenChanged rules, carrying
+	// the value as written; nothing else reads them here, and an unread event
+	// blocks the engine main loop and with it engine.Stop() in TearDownTest
+	for _, want := range []string{"true", "false", "true", "false", "yes"} {
+		select {
+		case e := <-s.controlChange:
+			s.Equal(ControlSpec{"readonlyValues", "target#readonly"}, e.Spec)
+			s.Equal(want, e.Value)
+		case <-time.After(5 * time.Second):
+			s.FailNow("timeout waiting for #readonly change event with value " + want)
+		}
+	}
 	s.VerifyEmpty()
 }
 
