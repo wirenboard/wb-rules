@@ -57,7 +57,7 @@ var (
 )
 
 func validateScriptPath(pth string) error {
-	if pth == ".." || strings.HasPrefix(pth, "../") {
+	if !filepath.IsLocal(pth) {
 		return outsideDirError
 	} else if strings.HasPrefix(path.Base(pth), ".") {
 		return hiddenFileError

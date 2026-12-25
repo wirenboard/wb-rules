@@ -297,6 +297,9 @@ func (s *EditorSuite) TestSaveFile() {
 	s.VerifyRpcError("Save",
 		objx.Map{"path": "sub/../../outside.js", "content": "// outside"},
 		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
+	s.VerifyRpcError("Save",
+		objx.Map{"path": "sub/../..", "content": "// outside"},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
 }
 
 func (s *EditorSuite) TestRemoveFile() {
@@ -405,6 +408,8 @@ func (s *EditorSuite) TestRenameFile() {
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "../outside.js"},
 		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sub/../../outside.js"},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
+	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sub/../.."},
 		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sample1_new"},
 		EDITOR_ERROR_INVALID_EXT, "EditorError", "File name should end with .js")
