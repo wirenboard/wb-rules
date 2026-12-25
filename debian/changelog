@@ -1,3 +1,11 @@
+wb-rules (2.49.8) stable; urgency=medium
+
+  * Fix whenChanged rules with a control name followed by a function
+    ignoring the controls the function reads, after any other rule file
+    was loaded or reloaded and the named control changed first
+
+ -- Nikolay Korotkiy <nikolay.korotkiy@wirenboard.com>  Fri, 25 Dec 2026 12:00:00 +0400
+
 wb-rules (2.49.7) stable; urgency=medium
 
   * Fix the rules editor allowing a rule file to be renamed to a path

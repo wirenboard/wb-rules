@@ -42,6 +42,7 @@ type RuleCondition interface {
 	// case nil is returned as the optional value,
 	// the value of cell must be used.
 	RequireInitialization() bool
+	ResetInitialization()
 	Check(e *ControlChangeEvent) (bool, any)
 	GetControlSpecs() []ControlSpec
 }
@@ -51,6 +52,8 @@ type RuleConditionBase struct{}
 func (ruleCond *RuleConditionBase) RequireInitialization() bool {
 	return true
 }
+
+func (ruleCond *RuleConditionBase) ResetInitialization() {}
 
 func (ruleCond *RuleConditionBase) Check(e *ControlChangeEvent) (bool, any) {
 	return false, nil
@@ -204,6 +207,10 @@ func (ruleCond *OrRuleCondition) RequireInitialization() bool {
 	return false
 }
 
+func (ruleCond *OrRuleCondition) ResetInitialization() {
+	ruleCond.initialized = !ruleCond.RequireInitialization()
+}
+
 func (ruleCond *OrRuleCondition) GetControlSpecs() []ControlSpec {
 	r := make([]ControlSpec, 0, RULE_OR_COND_CAPACITY)
 	for _, cond := range ruleCond.conds {
@@ -291,6 +298,7 @@ func (rule *Rule) StoreInitiallyKnownDeps() {
 		rule.hasDeps = true
 	}
 	if rule.cond.RequireInitialization() {
+		rule.cond.ResetInitialization()
 		rule.tracker.SetUninitializedRule(rule)
 	}
 }
