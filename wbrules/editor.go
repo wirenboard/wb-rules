@@ -3,6 +3,7 @@ package wbrules
 import (
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/wirenboard/wbgong"
@@ -28,7 +29,7 @@ func (err *EditorError) ErrorCode() int32 {
 const (
 	// no iota here because these values may be used
 	// by external software
-	EDITOR_ERROR_INVALID_PATH   = 1000
+	EDITOR_ERROR_HIDDEN_FILE    = 1000
 	EDITOR_ERROR_LISTDIR        = 1001
 	EDITOR_ERROR_WRITE          = 1002
 	EDITOR_ERROR_FILE_NOT_FOUND = 1003
@@ -38,10 +39,12 @@ const (
 	EDITOR_ERROR_OVERWRITE      = 1007
 	EDITOR_ERROR_INVALID_EXT    = 1008
 	EDITOR_ERROR_INVALID_LEN    = 1009
+	EDITOR_ERROR_OUTSIDE_DIR    = 1010
 )
 
 var (
-	hiddenFileError       = &EditorError{EDITOR_ERROR_INVALID_PATH, "File name should not start with a dot"}
+	hiddenFileError       = &EditorError{EDITOR_ERROR_HIDDEN_FILE, "File name should not start with a dot"}
+	outsideDirError       = &EditorError{EDITOR_ERROR_OUTSIDE_DIR, "File path should not point outside the rules directory"}
 	invalidExtensionError = &EditorError{EDITOR_ERROR_INVALID_EXT, "File name should end with .js"}
 	invalidLenError       = &EditorError{EDITOR_ERROR_INVALID_LEN, "File path should be shorter than or equal to 255 chars"}
 	listDirError          = &EditorError{EDITOR_ERROR_LISTDIR, "Error listing the directory"}
@@ -54,7 +57,9 @@ var (
 )
 
 func validateScriptPath(pth string) error {
-	if strings.HasPrefix(path.Base(pth), ".") {
+	if !filepath.IsLocal(pth) {
+		return outsideDirError
+	} else if strings.HasPrefix(path.Base(pth), ".") {
 		return hiddenFileError
 	} else if !strings.HasSuffix(pth, ".js") {
 		return invalidExtensionError
@@ -246,6 +251,11 @@ func (editor *Editor) Rename(args *EditorRenameArgs, reply *bool) error {
 		wbgong.Error.Printf("can't rename %s to %s: looks like second file exists already, deal with this by yourself!",
 			entry.PhysicalPath, newPath)
 		return overwriteError
+	}
+
+	if err = os.MkdirAll(filepath.Dir(newPath), 0777); err != nil {
+		wbgong.Error.Printf("error making dirs for %s: %s", newPath, err)
+		return renameError
 	}
 
 	if err = os.Rename(entry.PhysicalPath, newPath); err != nil {

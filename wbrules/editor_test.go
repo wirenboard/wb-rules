@@ -285,10 +285,21 @@ func (s *EditorSuite) TestSaveFile() {
 	// check that saving a hidden file is rejected
 	s.VerifyRpcError("Save",
 		objx.Map{"path": ".hidden.js", "content": "// hidden"},
-		EDITOR_ERROR_INVALID_PATH, "EditorError", "File name should not start with a dot")
+		EDITOR_ERROR_HIDDEN_FILE, "EditorError", "File name should not start with a dot")
 	s.VerifyRpcError("Save",
 		objx.Map{"path": "sub/.hidden.js", "content": "// hidden"},
-		EDITOR_ERROR_INVALID_PATH, "EditorError", "File name should not start with a dot")
+		EDITOR_ERROR_HIDDEN_FILE, "EditorError", "File name should not start with a dot")
+
+	// check that saving outside the rules directory is rejected
+	s.VerifyRpcError("Save",
+		objx.Map{"path": "../outside.js", "content": "// outside"},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
+	s.VerifyRpcError("Save",
+		objx.Map{"path": "sub/../../outside.js", "content": "// outside"},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
+	s.VerifyRpcError("Save",
+		objx.Map{"path": "sub/../..", "content": "// outside"},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
 }
 
 func (s *EditorSuite) TestRemoveFile() {
@@ -391,9 +402,15 @@ func (s *EditorSuite) TestRenameFile() {
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sample2.js"},
 		EDITOR_ERROR_OVERWRITE, "EditorError", "New-state file already exists")
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": ".hidden.js"},
-		EDITOR_ERROR_INVALID_PATH, "EditorError", "File name should not start with a dot")
+		EDITOR_ERROR_HIDDEN_FILE, "EditorError", "File name should not start with a dot")
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sub/.hidden.js"},
-		EDITOR_ERROR_INVALID_PATH, "EditorError", "File name should not start with a dot")
+		EDITOR_ERROR_HIDDEN_FILE, "EditorError", "File name should not start with a dot")
+	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "../outside.js"},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
+	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sub/../../outside.js"},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
+	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sub/../.."},
+		EDITOR_ERROR_OUTSIDE_DIR, "EditorError", "File path should not point outside the rules directory")
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": "sample1_new"},
 		EDITOR_ERROR_INVALID_EXT, "EditorError", "File name should end with .js")
 	s.VerifyRpcError("Rename", objx.Map{"path": "sample1.js", "new_path": strings.Repeat("x", 255) + ".js"},
@@ -418,6 +435,14 @@ func (s *EditorSuite) TestRenameFile() {
 	s.verifySources(map[string]string{
 		"sample1.js.disabled": "// sample1",
 		"sample2.js":          "// sample2",
+		"sample3.js.disabled": "// disabled sample3",
+	})
+
+	// check that missing subdirectories are created
+	s.VerifyRpc("Rename", objx.Map{"path": "sample2.js", "new_path": "sub/dir/sample2.js"}, true)
+	s.verifySources(map[string]string{
+		"sample1.js.disabled": "// sample1",
+		"sub/dir/sample2.js":  "// sample2",
 		"sample3.js.disabled": "// disabled sample3",
 	})
 }
