@@ -191,10 +191,8 @@ type OrRuleCondition struct {
 }
 
 func NewOrRuleCondition(conds []RuleCondition) *OrRuleCondition {
-	ret := &OrRuleCondition{initialized: false, conds: conds}
-	if !ret.RequireInitialization() {
-		ret.initialized = true
-	}
+	ret := &OrRuleCondition{conds: conds}
+	ret.ResetInitialization()
 	return ret
 }
 

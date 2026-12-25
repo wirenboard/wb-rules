@@ -12,3 +12,17 @@ defineRule('mixedWhenChanged', {
     log('mixedWhenChanged: ' + source + ' = ' + newValue);
   },
 });
+
+defineRule('twoFunctions', {
+  whenChanged: [
+    function () {
+      return dev.somedev.first;
+    },
+    function () {
+      return dev.somedev.second;
+    },
+  ],
+  then: function (newValue) {
+    log('twoFunctions: ' + newValue);
+  },
+});
