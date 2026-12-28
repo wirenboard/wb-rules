@@ -1552,7 +1552,10 @@ func fillControlArgs(devId, ctrlId string, ctrlDef objx.Map, args wbgong.Control
 				devId, ctrlId)
 		}
 	}
-	args.SetDoLoadPrevious(!forceDefault)
+	// A pushbutton value is a press event, not a state: keep it out of the
+	// values DB, or the last press is published again on every start and
+	// redefinition of the device.
+	args.SetDoLoadPrevious(!forceDefault && ctrlType != wbgong.CONV_TYPE_PUSHBUTTON)
 
 	// get 'lazyInit' metaproperty
 	lazyInit := false

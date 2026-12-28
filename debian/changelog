@@ -1,3 +1,10 @@
+wb-rules (2.49.9) stable; urgency=medium
+
+  * Fix the last pushbutton press of a virtual device being published
+    again on wb-rules start and on redefinition of the device
+
+ -- Nikolay Korotkiy <nikolay.korotkiy@wirenboard.com>  Mon, 28 Dec 2026 12:00:00 +0400
+
 wb-rules (2.49.8) stable; urgency=medium
 
   * Fix whenChanged rules with a control name followed by a function
