@@ -57,6 +57,14 @@ func (s *VirtualCellsStorageSuite) TestStorage1() {
 }
 
 func (s *VirtualCellsStorageSuite) TestStorage2() {
+	// change1 was pressed in TestStorage1; the press must not come back from the values DB
+	var change1 string
+	s.Ck("access driver", s.driver.Access(func(tx wbgong.DriverTx) error {
+		change1 = tx.GetDevice("test-trigger").GetControl("change1").GetRawValue()
+		return nil
+	}))
+	s.Equal("", change1)
+
 	s.publish("/devices/test-trigger/controls/echo/on", "1", "test-trigger/echo")
 	s.Verify(
 		"tst -> /devices/test-trigger/controls/echo/on: [1] (QoS 1)",
